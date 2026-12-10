@@ -688,6 +688,8 @@
     <button class="btn btn-secondary btn-sm" id="btnPorEnviar" onclick="abrirFilaPorEnviar()" style="display:none;">📤 Por enviar <span id="contadorPorEnviar" style="background:#dc3545;color:white;border-radius:10px;padding:1px 6px;font-size:0.75rem;font-weight:bold;margin-left:3px;">0</span></button>
     <button class="btn btn-secondary btn-sm" onclick="abrirHistoricoEnviados()">📚 Enviados</button>
     <button class="btn btn-secondary btn-sm" onclick="abrirRelatorioExistente()">📁 Abrir HTML</button>
+    <button class="btn btn-secondary btn-sm" id="btnJuntarRelatorios" onclick="juntarRelatoriosAdmin()" style="display:none;" title="Modo Admin: juntar os relatórios dos turnos da mesma caixa num só">🔗 Juntar relatórios</button>
+    <input type="file" id="inputJuntarRelatorios" accept=".html,.htm" multiple style="display:none;" onchange="juntarRelatoriosEscolhidos(this)">
     <button class="btn btn-secondary btn-sm" id="btnDefinicoes" onclick="abrirDefinicoes()">⚙️ Definições</button>
     <button class="btn btn-secondary btn-sm" onclick="abrirAjuda()">❓ Ajuda</button>
     <button class="btn btn-sm" id="btnAdmin" onclick="pedirPinAdmin()" title="Modo Admin (só neste PC)" style="display:none;background:#0d47a1;color:#fff;">🔓 Admin</button>
@@ -736,6 +738,8 @@
               <option value="230325R3">230325R3 — E2 LOWER DCHA.</option>
               <option value="230391R1">230391R1 — ASA PRAETOR IZDA.</option>
               <option value="230395R1">230395R1 — ASA PRAETOR DCHA.</option>
+              <option value="230391R4">230391R4 — ASA PRAETOR IZDA. V3</option>
+              <option value="230395R4">230395R4 — ASA PRAETOR DCHA. V3</option>
               <option value="230429R1">230429R1 — EV LEGACY 500</option>
               <option value="230431R1">230431R1 — TAILCONE LEGACY 500</option>
               <option value="250001R0">250001R0 — KC390 EH S/PL CJTO.</option>
@@ -803,6 +807,23 @@
             <option value="Rui Miguel Charrua Richáu">Rui Miguel Charrua Richáu</option>
             <option value="Valdir Tavares">Valdir Tavares</option>
             <option value="William Chaves Inaba">William Chaves Inaba</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 10-12-2026 (v1.9.5) — ela: «quando vão mais que duas pessoas só permite dois colaboradores».
+           Operadores 3 e 4 opcionais: quem for escolhido também assina no Passo 7 e aparece no relatório. -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Operador Embaresa 3 <span style="font-weight:400;color:#888;">(só se forem mais de 2)</span></label>
+          <select id="operadorEmbaresa3" onchange="atualizarOpsExtra()">
+            <option value="">— Ninguém —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Operador Embaresa 4 <span style="font-weight:400;color:#888;">(só se forem mais de 3)</span></label>
+          <select id="operadorEmbaresa4" onchange="atualizarOpsExtra()">
+            <option value="">— Ninguém —</option>
           </select>
         </div>
       </div>
@@ -1101,6 +1122,32 @@
         </div>
       </div>
 
+      <div class="sig-block" id="sigBlockEmbaresa3" style="display:none;">
+        <div class="form-group">
+          <label>Operador Embaresa 3</label>
+          <div id="operadorEmbaresa3SigDisplay" style="padding:12px;background:#f0f7ff;border-radius:8px;font-weight:600;color:#1a1a2e;">—</div>
+        </div>
+        <canvas id="sigEmbaresa3" class="sig-canvas"></canvas>
+        <div class="sig-canvas-hint">👆 Assinar com o dedo dentro do quadro</div>
+        <div class="sig-actions">
+          <button class="btn-sig-clear" onclick="limparAssinatura('sigEmbaresa3')">Limpar</button>
+          <span class="sig-status" id="statusSigEmbaresa3">Por assinar</span>
+        </div>
+      </div>
+
+      <div class="sig-block" id="sigBlockEmbaresa4" style="display:none;">
+        <div class="form-group">
+          <label>Operador Embaresa 4</label>
+          <div id="operadorEmbaresa4SigDisplay" style="padding:12px;background:#f0f7ff;border-radius:8px;font-weight:600;color:#1a1a2e;">—</div>
+        </div>
+        <canvas id="sigEmbaresa4" class="sig-canvas"></canvas>
+        <div class="sig-canvas-hint">👆 Assinar com o dedo dentro do quadro</div>
+        <div class="sig-actions">
+          <button class="btn-sig-clear" onclick="limparAssinatura('sigEmbaresa4')">Limpar</button>
+          <span class="sig-status" id="statusSigEmbaresa4">Por assinar</span>
+        </div>
+      </div>
+
       <div class="sig-block">
         <div class="form-group">
           <label>Colaborador Aernnova</label>
@@ -1170,6 +1217,7 @@
   <button class="btn btn-secondary" id="btnVoltar" onclick="prevStep()">← Voltar</button>
   <span class="step-indicator" id="stepIndicator">Passo 1 de 9</span>
   <button class="btn" id="btnPausarRetomar" onclick="pedirConfirmacaoPausa()" style="display:none;background:#ff9800;color:white;border:none;">⏸️ Pausar</button>
+  <button class="btn" id="btnAcertarTempos" onclick="acertarTemposAdmin()" style="display:none;background:#6a1b9a;color:white;border:none;" title="Modo Admin: escrever o início e o fim certos do embalamento">✏️ Acertar tempos</button>
   <button class="btn btn-primary" id="btnAvancar" onclick="nextStep()">Avançar →</button>
   <button class="btn btn-success" id="btnEnviar" onclick="enviarRelatorio()" style="display:none;">📤 Enviar Relatório</button>
 </div>
@@ -1243,7 +1291,7 @@ const CONFIG = {
   urlEnviarQC: 'https://defaultcade90c14fe343a3860494c20418f8.fb.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/09/workflows/633e49a3b93f41898c5c07626b3d1db6/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=67yNit8mamYQYVo_aRPAWOwgSGGfIH1NA0PDqX0I74w',
 
   // Versão da app (incrementar quando publicar nova versão)
-  versao: '1.9.2'
+  versao: '1.9.5'
 };
 // ============================================
 
@@ -1365,6 +1413,11 @@ function aplicarModoVisibilidade() {
       el.style.display = admin ? '' : 'none';
     });
   });
+  // 09-11-2026 — botão «✏️ Acertar tempos» só no Modo Admin
+  const btnAcertar = document.getElementById('btnAcertarTempos');
+  if (btnAcertar) btnAcertar.style.display = admin ? '' : 'none';
+  const btnJuntar = document.getElementById('btnJuntarRelatorios');
+  if (btnJuntar) btnJuntar.style.display = admin ? '' : 'none';
 
   // Admin só aparece no PC local (Sistema Embaresa), nunca online nem em táctil
   const h = location.hostname;
@@ -1617,14 +1670,34 @@ async function sincronizarColaboradoresComExcel(forcar) {
 function repopularDropdownsOperadores() {
   const lista = getConfigOperadores();
   // Manter selecção actual se a pessoa ainda existir
-  ['operadorEmbaresa', 'operadorEmbaresa2'].forEach(id => {
+  ['operadorEmbaresa', 'operadorEmbaresa2', 'operadorEmbaresa3', 'operadorEmbaresa4'].forEach(id => {
     const sel = document.getElementById(id);
     if (!sel) return;
     const valorActual = sel.value;
-    sel.innerHTML = '<option value="">— Seleccionar operador —</option>' +
+    sel.innerHTML = (/[34]$/.test(id) ? '<option value="">— Ninguém —</option>' : '<option value="">— Seleccionar operador —</option>') +
       lista.map(nome => `<option value="${escapeHtml(nome)}">${escapeHtml(nome)}</option>`).join('');
     if (valorActual && lista.includes(valorActual)) sel.value = valorActual;
   });
+  atualizarOpsExtra();
+}
+
+// 10-12-2026 (v1.9.5) — operadores 3 e 4 (opcionais): nomes escolhidos, quadros de assinatura só para quem foi escolhido
+function opsEmbaresaExtra() {
+  return [3, 4].map(n => ({ n, nome: ((document.getElementById('operadorEmbaresa' + n) || {}).value || '').trim(), key: 'embaresa' + n }))
+    .filter(o => o.nome);
+}
+function equipaEmbaresa(d) {
+  return [d.operadorEmbaresa, d.operadorEmbaresa2, d.operadorEmbaresa3, d.operadorEmbaresa4].filter(x => x && x !== '—');
+}
+function atualizarOpsExtra() {
+  [3, 4].forEach(n => {
+    const nome = ((document.getElementById('operadorEmbaresa' + n) || {}).value || '').trim();
+    const bl = document.getElementById('sigBlockEmbaresa' + n), dp = document.getElementById('operadorEmbaresa' + n + 'SigDisplay');
+    if (dp) dp.textContent = nome || '—';
+    if (bl) bl.style.display = nome ? '' : 'none';
+    if (!nome && state && state.signatures && state.signatures['embaresa' + n]) { try { limparAssinatura('sigEmbaresa' + n); } catch (e) {} }
+  });
+  if (state && state.currentStep === 7) setTimeout(inicializarCanvasAssinaturas, 50);
 }
 
 function repopularDropdownClientes() {
@@ -1910,6 +1983,8 @@ const PLANOS_DB = {
   "230389R0": { nome: "FRAÇÃO E2 _10", tipo: "FRACAO", dimensoes: "7100x505x600" },
   "230391R1": { nome: "EMBALAGEM ASA PRAETOR AEREA REV.1-IZDA_S/PL", tipo: "EMBALAGEM", dimensoes: "11095x2980x2350" },
   "230395R1": { nome: "EMBALAGEM ASA PRAETOR AEREA REV.1-DCHA_S/PL", tipo: "EMBALAGEM", dimensoes: "11095x2980x2350" },
+  "230391R4": { nome: "EMBALAGEM ASA PRAETOR AEREA V3 - IZDA", tipo: "EMBALAGEM", dimensoes: "11096x2965x2350" },
+  "230395R4": { nome: "EMBALAGEM ASA PRAETOR AEREA V3 - DCHA", tipo: "EMBALAGEM", dimensoes: "11096x2963x2350" },
   "230429R1": { nome: "EMBALAGEM EV LEGACY 500_Sin cajas cartón", tipo: "EMBALAGEM", dimensoes: "4630x1430x2170" },
   "230431R1": { nome: "EMBALAGEM TAILCONE LEGACY 500_Base con cunas+campana", tipo: "EMBALAGEM", dimensoes: "2720x1320x1600" },
   "240040R0": { nome: "FRAÇÃO E2 _7", tipo: "FRACAO", dimensoes: "4000x1755x712" },
@@ -1920,7 +1995,7 @@ const PLANOS_DB = {
   "240248R0": { nome: "FRAÇÃO KC390_WING TIP", tipo: "FRACAO", dimensoes: "1740x1010x500" },
   "240249R0": { nome: "FRAÇÃO E1_NMF", tipo: "FRACAO", dimensoes: "12560x1910x1770" },
   "250001R0": { nome: "EMBALAGEM KC390 EH S/PL CJTO.", tipo: "EMBALAGEM", dimensoes: "11943x3148x3875" },
-  "250027R0": { nome: "FRAÇÃO E1_A", tipo: "FRACAO", dimensoes: "3394x1340x567" },
+  "250027R1": { nome: "FRAÇÃO E1_A", tipo: "FRACAO", dimensoes: "3750x1340x650" },
   "250221R1": { nome: "JAULA RECORTES 1600 S/PL", tipo: "EMBALAGEM", dimensoes: "" },
   // v1.7.9 — planos do catálogo que o QC nunca recebeu (KC V2 entraram a 25-08-2026).
   // Códigos confirmados na folha Artigos do Encomendas_Embaresa.xlsx e nos PDFs da pasta Planos.
@@ -2262,6 +2337,7 @@ function showStep(n) {
     const display2 = document.getElementById('operadorEmbaresa2SigDisplay');
     if (display1) display1.textContent = document.getElementById('operadorEmbaresa').value || '— Voltar ao Passo 1 e seleccionar —';
     if (display2) display2.textContent = document.getElementById('operadorEmbaresa2').value || '— Voltar ao Passo 1 e seleccionar —';
+    atualizarOpsExtra();
     setTimeout(inicializarCanvasAssinaturas, 50);
   }
 
@@ -2316,7 +2392,11 @@ function validarPasso(n) {
       if (!d.operadorEmbaresa2 || d.operadorEmbaresa2 === '—') erros.push('Indique o nome do Operador Embaresa 2.');
       if (d.operadorEmbaresa && d.operadorEmbaresa2 && d.operadorEmbaresa === d.operadorEmbaresa2) {
         erros.push('Os 2 Operadores Embaresa não podem ser a mesma pessoa.');
+      } else {
+        const eq = equipaEmbaresa(d);
+        if (new Set(eq).size < eq.length) erros.push('A mesma pessoa está escolhida duas vezes nos Operadores Embaresa.');
       }
+      if (!d.operadorEmbaresa3 && d.operadorEmbaresa4) erros.push('Escolha primeiro o Operador Embaresa 3 (o 4 só se forem mais de 3).');
       break;
     case 2:
       if (state.modo === 'desembalamento') {
@@ -2362,6 +2442,7 @@ function validarPasso(n) {
       if (!d.operadorCliente || d.operadorCliente === '—') erros.push('Indique o nome do colaborador Aernnova.');
       if (!sigOK(state.signatures.embaresa)) erros.push('Recolha a assinatura do Operador Embaresa 1.');
       if (!sigOK(state.signatures.embaresa2)) erros.push('Recolha a assinatura do Operador Embaresa 2.');
+      opsEmbaresaExtra().forEach(o => { if (!sigOK(state.signatures[o.key])) erros.push('Recolha a assinatura do Operador Embaresa ' + o.n + ' (' + o.nome + ').'); });
       if (recusaClienteAtiva()) {
         if (!motivoRecusaCliente()) erros.push('Escreva porque é que o colaborador da Aernnova não assinou.');
       } else if (!sigOK(state.signatures.cliente)) erros.push('Recolha a assinatura do colaborador Aernnova.');
@@ -2385,8 +2466,12 @@ function validarPasso(n) {
   }
 
   // Iniciar cronómetro ao avançar do Passo 1 (entrada no Passo 2)
+  // 09-11-2026 — no Modo Admin não arranca: a Sónia a rever/reconstruir um relatório antigo
+  // punha-lhe o cronómetro de HOJE (EM2423 de 12/10 ficou com «Primeiro início 09/11 17:11»).
+  // No Admin os tempos acertam-se no botão «✏️ Acertar tempos».
   normalizarCronometro();
-  if (n === 1 && state.cronometro.sessoes.length === 0) {
+  const adminSemCrono = (typeof isModoAdmin === 'function') && isModoAdmin();
+  if (n === 1 && state.cronometro.sessoes.length === 0 && !adminSemCrono) {
     iniciarNovaSessao();
     if (typeof iniciarLiveTimer === 'function') iniciarLiveTimer();
   } else {
@@ -2417,10 +2502,10 @@ function atualizarResumoFinal() {
       <li><strong>Cliente:</strong> ${escapeHtml(d.cliente)}</li>
       <li><strong>Encomenda:</strong> ${escapeHtml(d.numEncomenda)} • <strong>Série:</strong> ${escapeHtml(d.numSerie)}</li>
       <li><strong>Início:</strong> ${escapeHtml(d.cronometroInicio)} • <strong>Tempo efectivo:</strong> ${escapeHtml(d.cronometroTotal)}${sessoesInfo}</li>
-      <li><strong>Equipa:</strong> ${escapeHtml(d.operadorEmbaresa)} + ${escapeHtml(d.operadorEmbaresa2)} • <strong>Aernnova:</strong> ${escapeHtml(d.operadorCliente)}</li>
+      <li><strong>Equipa:</strong> ${escapeHtml(equipaEmbaresa(d).join(' + '))} • <strong>Aernnova:</strong> ${escapeHtml(d.operadorCliente)}</li>
       <li><strong>Fotos:</strong> ${totalFotos} no total</li>
       ${d.requerVideos ? `<li><strong>Vídeos E2:</strong> ${fasesE2}/3 fases registadas</li>` : ''}
-      <li><strong>Assinaturas:</strong> ${state.signatures.embaresa ? '✓' : '✗'} Op1 • ${state.signatures.embaresa2 ? '✓' : '✗'} Op2 • ${state.signatures.cliente ? '✓' : '✗'} Aernnova</li>
+      <li><strong>Assinaturas:</strong> ${state.signatures.embaresa ? '✓' : '✗'} Op1 • ${state.signatures.embaresa2 ? '✓' : '✗'} Op2 • ${opsEmbaresaExtra().map(o => (state.signatures[o.key] ? '✓' : '✗') + ' Op' + o.n + ' • ').join('')}${state.signatures.cliente ? '✓' : '✗'} Aernnova</li>
     </ul>`;
 }
 
@@ -2667,6 +2752,79 @@ function ligarCronometroSeParado(motivo) {
   return true;
 }
 
+// 09-11-2026 — MODO ADMIN: acertar à mão o início e o fim do embalamento.
+// Para relatórios reconstruídos ou abertos mais tarde, em que o cronómetro ficou com a hora
+// errada (ou nunca foi ligado). Sugere as horas da 1.ª e da última foto. Fica UMA sessão.
+function acertarTemposAdmin() {
+  if (!((typeof isModoAdmin === 'function') && isModoAdmin())) return;
+  normalizarCronometro();
+  const p2 = n => String(n).padStart(2, '0');
+  const fmt = t => { const d = new Date(t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const ler = s => {
+    const m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const d = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], 0);
+    return isNaN(d.getTime()) ? null : d;
+  };
+  const horasFotos = (state.fotos || []).map(f => Date.parse(f.ts || '')).filter(t => t > 0).sort((a, b) => a - b);
+  const ses = state.cronometro.sessoes.filter(s => s.inicio);
+  const sugIni = horasFotos.length ? horasFotos[0] : (ses.length ? Date.parse(ses[0].inicio) : Date.now());
+  const ultFim = [...ses].reverse().find(s => s.fim);
+  const sugFim = horasFotos.length ? horasFotos[horasFotos.length - 1] : (ultFim ? Date.parse(ultFim.fim) : Date.now());
+  const sIni = prompt('Início do embalamento (dd/mm/aaaa hh:mm):' + (horasFotos.length ? '\n(sugestão: hora da 1.ª foto)' : ''), fmt(sugIni));
+  if (sIni === null) return;
+  const ini = ler(sIni);
+  if (!ini) { alert('Data de início inválida. Use dd/mm/aaaa hh:mm'); return; }
+  const sFim = prompt('Fim do embalamento (dd/mm/aaaa hh:mm):' + (horasFotos.length ? '\n(sugestão: hora da última foto)' : ''), fmt(sugFim));
+  if (sFim === null) return;
+  const fim = ler(sFim);
+  if (!fim) { alert('Data de fim inválida. Use dd/mm/aaaa hh:mm'); return; }
+  if (fim <= ini) { alert('O fim tem de ser depois do início.'); return; }
+  state.cronometro = { sessoes: [{ inicio: ini.toISOString(), fim: fim.toISOString() }], emPausa: true };
+  if (typeof iniciarLiveTimer === 'function') iniciarLiveTimer();
+  if (typeof actualizarBotaoPausar === 'function') actualizarBotaoPausar();
+  if (typeof autoSave === 'function') autoSave(true);
+  if (typeof mostrarToast === 'function') mostrarToast('✏️ Tempos acertados: ' + fmt(ini) + ' → ' + fmt(fim) + ' (' + formatarTempo(fim - ini) + ')');
+}
+
+// 09-11-2026 — MODO ADMIN: JUNTAR OS RELATÓRIOS DOS TURNOS DA MESMA CAIXA NUM SÓ.
+// Escolhem-se os ficheiros (Relatorio_TURNO1_…, Relatorio_…); o servidor local corre o
+// juntar-relatorios-qc.ps1 e grava o …_COMPLETO.html em «Relatórios Embalamento ANN\Relatórios digital».
+function juntarRelatoriosAdmin() {
+  if (!((typeof isModoAdmin === 'function') && isModoAdmin())) return;
+  const inp = document.getElementById('inputJuntarRelatorios');
+  if (!inp) return;
+  inp.value = '';
+  alert('🔗 Juntar relatórios\n\nNa janela que vai abrir, escolha os relatórios dos vários turnos da MESMA caixa (pode escolher vários com Ctrl + clique).\n\nO relatório completo fica na pasta «Relatórios digital», com _COMPLETO no nome, e abre-se sozinho.');
+  inp.click();
+}
+
+async function juntarRelatoriosEscolhidos(inp) {
+  const fs = Array.from(inp.files || []);
+  if (!fs.length) return;
+  if (fs.length < 2) { alert('Escolha pelo menos 2 relatórios (os dos vários turnos da mesma caixa).'); return; }
+  const series = new Set(fs.map(f => ((f.name.match(/EM[-_ ]?(\d{3,})/i) || [])[1]) || '?'));
+  if (series.size > 1 && !confirm('Os ficheiros parecem ser de caixas diferentes (' + [...series].join(', ') + ').\nJuntar na mesma?')) return;
+  const lote = 'J' + Date.now();
+  try {
+    mostrarToast('🔗 A enviar ' + fs.length + ' relatórios…');
+    for (const f of fs) {
+      const html = await f.text();
+      const r = await fetch('/api/qc-juntar?passo=ficheiro&lote=' + lote + '&nome=' + encodeURIComponent(f.name), { method: 'POST', headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: html });
+      const j = await r.json();
+      if (!j.ok) { alert('Não consegui ler ' + f.name + ':\n' + j.msg); return; }
+    }
+    mostrarToast('🔗 A juntar…');
+    const r = await fetch('/api/qc-juntar?passo=juntar&abrir=1&lote=' + lote, { method: 'POST' });
+    const j = await r.json();
+    const avisos = String(j.saida || '').split(/\r?\n/).filter(l => /^\s*!/.test(l)).map(l => l.trim()).join('\n');
+    if (!j.ok) { alert('Não consegui juntar os relatórios:\n\n' + (j.msg || '') ); return; }
+    alert('✅ Relatório completo ' + j.msg + ':\n\n' + j.nome + '\n\nna pasta Relatórios Embalamento ANN › Relatórios digital.' + (avisos ? '\n\nAvisos:\n' + avisos : ''));
+  } catch (e) {
+    alert('Não consegui juntar: ' + e.message + '\n\n(O servidor do Sistema Embaresa está ligado?)');
+  }
+}
+
 // Calcular tempo total efectivo (soma das sessões fechadas + sessão em curso)
 function tempoTotalEfectivoMs() {
   normalizarCronometro();
@@ -2859,6 +3017,7 @@ async function confirmarEncerrarTurno() {
   if (!d.operadorEmbaresa || d.operadorEmbaresa === '—') faltam.push('Operador Embaresa 1');
   if (!sigOK(state.signatures.embaresa)) faltam.push('Assinatura do Operador Embaresa 1');
   if (!sigOK(state.signatures.embaresa2)) faltam.push('Assinatura do Operador Embaresa 2');
+  opsEmbaresaExtra().forEach(o => { if (!sigOK(state.signatures[o.key])) faltam.push('Assinatura do Operador Embaresa ' + o.n + ' (' + o.nome + ')'); });
   if (!d.operadorCliente || d.operadorCliente === '—') faltam.push('Nome do colaborador Aernnova');
   if (recusaClienteAtiva()) { if (!motivoRecusaCliente()) faltam.push('Motivo de o colaborador da Aernnova não assinar'); }
   else if (!sigOK(state.signatures.cliente)) faltam.push('Assinatura do colaborador Aernnova');
@@ -2875,7 +3034,7 @@ async function confirmarEncerrarTurno() {
 
   if (!confirm(
     `🏁 Encerrar o Turno ${nTurno}?\n\n` +
-    `• Equipa: ${d.operadorEmbaresa} / ${d.operadorEmbaresa2}\n` +
+    `• Equipa: ${equipaEmbaresa(d).join(' / ')}\n` +
     `• ${fotosTurno.length} foto(s) neste turno\n` +
     `• ${sessoesTurno.length} sessão(ões) de trabalho\n\n` +
     `O relatório deste turno vai ser enviado e a caixa fica em aberto ` +
@@ -2914,7 +3073,7 @@ O embalamento NÃO está concluído — a próxima equipa vai continuar.
 
 EQUIPA DESTE TURNO:
 Operador 1: ${d.operadorEmbaresa}
-Operador 2: ${d.operadorEmbaresa2}
+Operador 2: ${d.operadorEmbaresa2}${d.operadorEmbaresa3 ? '\nOperador 3: ' + d.operadorEmbaresa3 : ''}${d.operadorEmbaresa4 ? '\nOperador 4: ' + d.operadorEmbaresa4 : ''}
 Colaborador Aernnova: ${d.operadorCliente}
 
 TRABALHO DESTE TURNO:
@@ -2947,6 +3106,8 @@ async function fecharTurnoNoEstado(d, nTurno, fotosTurno, sessoesTurno) {
     numero: nTurno,
     operador1: d.operadorEmbaresa,
     operador2: d.operadorEmbaresa2,
+    operador3: d.operadorEmbaresa3 || '',
+    operador4: d.operadorEmbaresa4 || '',
     colaboradorAernnova: d.operadorCliente,
     fotoIds: fotosTurno.map(f => f.id),
     checklistKeys: checklistKeysDoTurnoActual(),
@@ -2957,6 +3118,8 @@ async function fecharTurnoNoEstado(d, nTurno, fotosTurno, sessoesTurno) {
     assinaturas: {
       embaresa: state.signatures.embaresa,
       embaresa2: state.signatures.embaresa2,
+      embaresa3: state.signatures.embaresa3,
+      embaresa4: state.signatures.embaresa4,
       cliente: state.signatures.cliente
     },
     enviadoEm: new Date().toISOString()
@@ -2969,13 +3132,16 @@ async function fecharTurnoNoEstado(d, nTurno, fotosTurno, sessoesTurno) {
   try {
     limparAssinatura('sigEmbaresa');
     limparAssinatura('sigEmbaresa2');
+    limparAssinatura('sigEmbaresa3');
+    limparAssinatura('sigEmbaresa4');
     limparAssinatura('sigCliente');
   } catch (e) { console.warn('[Turno] Falha a limpar assinaturas:', e); }
   try {
-    ['operadorEmbaresa', 'operadorEmbaresa2', 'operadorCliente'].forEach(id => {
+    ['operadorEmbaresa', 'operadorEmbaresa2', 'operadorEmbaresa3', 'operadorEmbaresa4', 'operadorCliente'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+    atualizarOpsExtra();
   } catch (e) { console.warn('[Turno] Falha a limpar operadores:', e); }
 
   state._aEncerrarTurno = false;
@@ -3004,7 +3170,7 @@ function mostrarBannerTurnoAberto() {
     `<strong>🏁 Caixa com ${turnos.length} turno${turnos.length !== 1 ? 's' : ''} já encerrado${turnos.length !== 1 ? 's' : ''}</strong> — ` +
     `este é o <strong>Turno ${numeroTurnoActual()}</strong>.<br>` +
     `<span style="font-size:0.82rem;">` +
-    turnos.map(t => `Turno ${t.numero}: ${escapeHtml(t.operador1 || '—')} / ${escapeHtml(t.operador2 || '—')} (${(t.fotoIds || []).length} fotos)`).join(' • ') +
+    turnos.map(t => `Turno ${t.numero}: ${escapeHtml([t.operador1 || '—', t.operador2 || '—', t.operador3, t.operador4].filter(Boolean).join(' / '))} (${(t.fotoIds || []).length} fotos)`).join(' • ') +
     `<br>Indique os nomes da equipa de hoje no Passo 1 — o cronómetro deste turno liga-se ao avançar. O relatório final levará só o trabalho deste turno.</span>`;
   const container = document.querySelector('.container') || document.body;
   const primeiro = container.querySelector('.card');
@@ -3149,7 +3315,7 @@ Encomenda: ${d.numEncomenda}
 Nº Série: ${d.numSerie}
 Plano: ${d.planoNum} — ${d.planoNome}
 Operador 1: ${d.operadorEmbaresa}
-Operador 2: ${d.operadorEmbaresa2}
+Operador 2: ${d.operadorEmbaresa2}${d.operadorEmbaresa3 ? '\nOperador 3: ' + d.operadorEmbaresa3 : ''}${d.operadorEmbaresa4 ? '\nOperador 4: ' + d.operadorEmbaresa4 : ''}
 
 PROGRESSO ACTUAL:
 Sessões até agora: ${d.cronometroNumSessoes}
@@ -3852,6 +4018,8 @@ function setupSignaturePads() {
   // Apenas regista os listeners, não dimensiona ainda (canvas está escondido)
   setupSignaturePad('sigEmbaresa', 'embaresa', 'statusSigEmbaresa');
   setupSignaturePad('sigEmbaresa2', 'embaresa2', 'statusSigEmbaresa2');
+  setupSignaturePad('sigEmbaresa3', 'embaresa3', 'statusSigEmbaresa3');
+  setupSignaturePad('sigEmbaresa4', 'embaresa4', 'statusSigEmbaresa4');
   setupSignaturePad('sigCliente', 'cliente', 'statusSigCliente');
 }
 
@@ -3968,6 +4136,8 @@ function limparAssinatura(canvasId) {
   const sigMap = {
     'sigEmbaresa':  { key: 'embaresa',  statusId: 'statusSigEmbaresa' },
     'sigEmbaresa2': { key: 'embaresa2', statusId: 'statusSigEmbaresa2' },
+    'sigEmbaresa3': { key: 'embaresa3', statusId: 'statusSigEmbaresa3' },
+    'sigEmbaresa4': { key: 'embaresa4', statusId: 'statusSigEmbaresa4' },
     'sigCliente':   { key: 'cliente',   statusId: 'statusSigCliente' }
   };
   const m = sigMap[canvasId];
@@ -4129,6 +4299,8 @@ function getDados() {
     observacoes: v('observacoes', '—'),
     operadorEmbaresa: (v('operadorEmbaresa', '') || '').trim() || '—',
     operadorEmbaresa2: (v('operadorEmbaresa2', '') || '').trim() || '—',
+    operadorEmbaresa3: (v('operadorEmbaresa3', '') || '').trim(),
+    operadorEmbaresa4: (v('operadorEmbaresa4', '') || '').trim(),
     operadorCliente: v('operadorCliente', '—'),
     emailCliente: CONFIG.emailDestino,
     emailCC: v('emailCC', ''),
@@ -4275,6 +4447,15 @@ function gerarRelatorioHTML() {
   const sigEmbaresa2HTML = sigValida(state.signatures.embaresa2)
     ? `<img src="${state.signatures.embaresa2}" style="max-width:240px; border-bottom:1px solid #999;">`
     : sigPlaceholder;
+  // 10-12-2026 (v1.9.5) — operadores 3 e 4 (só os escolhidos)
+  const opsExtraRep = [3, 4].map(n => ({ n, nome: d['operadorEmbaresa' + n], sig: state.signatures['embaresa' + n] })).filter(o => o.nome);
+  const sigExtraHTML = opsExtraRep.map(o => `
+    <div class="rep-sig">
+      <div class="rep-sig-label">Operador Embaresa ${o.n}</div>
+      <div class="rep-sig-name">${escapeHtml(o.nome)}</div>
+      ${sigValida(o.sig) ? `<img src="${o.sig}" style="max-width:240px; border-bottom:1px solid #999;">` : sigPlaceholder}
+      <div style="font-size:0.75rem; color:#666; margin-top:6px;">Data: ${d.dataFormatada}</div>
+    </div>`).join('');
   const recusouCliente = (typeof recusaClienteAtiva === 'function') && recusaClienteAtiva();
   const motivoCliente = (typeof motivoRecusaCliente === 'function') ? motivoRecusaCliente() : '';
   const sigClienteHTML = recusouCliente
@@ -4354,7 +4535,7 @@ function gerarRelatorioHTML() {
       ${ehTurnoIntermedio
         ? 'O embalamento <strong>não está concluído</strong> — a próxima equipa dará continuidade.'
         : 'Este é o <strong>último turno</strong>: a caixa foi concluída e fechada.'}
-      ${haTurnosAnteriores() ? `<br>Turnos anteriores desta caixa: ${normalizarTurnos().map(t => `<strong>Turno ${t.numero}</strong> (${escapeHtml(t.operador1 || '—')} / ${escapeHtml(t.operador2 || '—')})`).join(', ')}.` : ''}
+      ${haTurnosAnteriores() ? `<br>Turnos anteriores desta caixa: ${normalizarTurnos().map(t => `<strong>Turno ${t.numero}</strong> (${escapeHtml([t.operador1 || '—', t.operador2 || '—', t.operador3, t.operador4].filter(Boolean).join(' / '))})`).join(', ')}.` : ''}
     </div>
   </div>` : ''}
   <h1>📦 Relatório de ${state.modo === 'desembalamento' ? 'Desembalamento' : 'Embalamento'}${state._modoEnvio === 'parcial' ? ' <span style="color:#e65100;font-size:0.7em;">[PARCIAL]</span>' : ''}${porTurno ? ` <span style="color:#3f51b5;font-size:0.7em;">[TURNO ${nTurno}${ehTurnoIntermedio ? '' : ' — FINAL'}]</span>` : ''}</h1>
@@ -4376,6 +4557,7 @@ function gerarRelatorioHTML() {
   <table class="rep-table">
     <tr><td style="width:30%;"><strong>Operador Embaresa 1</strong></td><td>${escapeHtml(d.operadorEmbaresa)}</td></tr>
     <tr><td><strong>Operador Embaresa 2</strong></td><td>${escapeHtml(d.operadorEmbaresa2)}</td></tr>
+    ${opsExtraRep.map(o => `<tr><td><strong>Operador Embaresa ${o.n}</strong></td><td>${escapeHtml(o.nome)}</td></tr>`).join('')}
     <tr><td><strong>Colaborador Aernnova</strong></td><td>${escapeHtml(d.operadorCliente)}</td></tr>
   </table>
 
@@ -4444,7 +4626,7 @@ function gerarRelatorioHTML() {
       <div class="rep-sig-name">${escapeHtml(d.operadorEmbaresa2)}</div>
       ${sigEmbaresa2HTML}
       <div style="font-size:0.75rem; color:#666; margin-top:6px;">Data: ${d.dataFormatada}</div>
-    </div>
+    </div>${sigExtraHTML}
     <div class="rep-sig">
       <div class="rep-sig-label">Colaborador Aernnova</div>
       <div class="rep-sig-name">${escapeHtml(d.operadorCliente)}</div>
@@ -4475,6 +4657,8 @@ function gerarRelatorioHTML() {
       observacoes: d.observacoes === '—' ? '' : d.observacoes,
       operadorEmbaresa: d.operadorEmbaresa === '—' ? '' : d.operadorEmbaresa,
       operadorEmbaresa2: d.operadorEmbaresa2 === '—' ? '' : d.operadorEmbaresa2,
+      operadorEmbaresa3: d.operadorEmbaresa3 || '',
+      operadorEmbaresa4: d.operadorEmbaresa4 || '',
       operadorCliente: d.operadorCliente === '—' ? '' : d.operadorCliente,
       emailCliente: d.emailCliente,
       emailCC: d.emailCC,
@@ -4519,7 +4703,62 @@ function gerarRelatorioHTML() {
   // v1.8.7 — as secções numeram-se pela ordem em que aparecem: "3. Dimensões" vinha depois do 4
   // e, sem checklist (desembalamento), saltava-se do 3 para o 5
   let nSec = 0;
-  return html.replace(/<h2>\d+\. /g, () => '<h2>' + (++nSec) + '. ');
+  return reporTurnosJuntos(html.replace(/<h2>\d+\. /g, () => '<h2>' + (++nSec) + '. '));
+}
+
+// 20-11-2026 — a Sónia: "quando revejo este relatório não mostra tudo" (EM2429 _COMPLETO).
+// Um relatório de turnos juntos (juntar-relatorios-qc.ps1) só traz no bloco de dados o último
+// turno: ao rever, a app refazia-o sem o quadro dos turnos, a equipa e os tempos de cada turno,
+// as assinaturas dos turnos anteriores e o turno de cada foto. Quando o relatório aberto em
+// Modo Revisão é um desses, essas partes voltam a vir do ficheiro aberto. O resto (identificação,
+// checklist, dimensões, fotos, observações) é o que está agora no formulário.
+function reporTurnosJuntos(novo) {
+  const j = state._htmlJunto;
+  if (!j || !j.html || !state._ficheiroRevisao || state._ficheiroRevisao !== j.nome) return novo;
+  const velho = j.html;
+  try {
+    const sec = (t, nome) => {
+      const m = new RegExp('<h2>\\d+\\.\\s*' + nome + '</h2>').exec(t); if (!m) return null;
+      const f = t.indexOf('<h2>', m.index + m[0].length); return f < 0 ? null : [m.index, m[0].length, f];
+    };
+    // equipa e tempos de cada turno (o título fica o da versão nova, por causa do número)
+    ['Equipa de Embalamento', 'Tempos de Embalamento'].forEach(nome => {
+      const a = sec(novo, nome), b = sec(velho, nome); if (!a || !b) return;
+      novo = novo.slice(0, a[0] + a[1]) + velho.slice(b[0] + b[1], b[2]) + novo.slice(a[2]);
+    });
+    // quadro verde dos turnos + título [TURNOS JUNTOS]
+    const ib = velho.indexOf('<body'), fb = velho.indexOf('</h1>', ib);
+    const inb = novo.indexOf('<body'), fnb = novo.indexOf('</h1>', inb);
+    if (ib >= 0 && fb > ib && inb >= 0 && fnb > inb && /TURNOS JUNTOS/.test(velho.slice(ib, fb)))
+      novo = novo.slice(0, inb) + velho.slice(ib, fb) + novo.slice(fnb);
+    // assinaturas de todos os turnos
+    const sg = t => { const a = t.indexOf('<div class="rep-sig-grid">'); if (a < 0) return null;
+      const b = t.indexOf('<div class="rep-footer">', a); return b < 0 ? null : [a, b]; };
+    const sa = sg(novo), sb = sg(velho);
+    if (sa && sb) {
+      // no relatório junto, antes da 1.ª grelha vem o título do turno: começar aí
+      const tit = velho.lastIndexOf('<div style="font-weight:600;font-size:0.9rem;color:#1a1a2e;margin:10px 0 6px;">', sb[0]);
+      const ini = (tit >= 0 && tit > velho.lastIndexOf('</h2>', sb[0])) ? tit : sb[0];
+      novo = novo.slice(0, sa[0]) + velho.slice(ini, sb[1]) + novo.slice(sa[1]);
+    }
+    // fotos: a app agrupa as dos vários turnos na mesma fase. Se na revisão não se mexeu em
+    // nenhuma foto nem legenda, fica a secção do relatório junto (separada por turno);
+    // se se mexeu, fica a da revisão (tem todas as fotos, cada uma com a hora).
+    const fa = sec(novo, 'Fotos'), fv = sec(velho, 'Fotos');
+    if (fa && fv) {
+      const pares = t => [...t.matchAll(/<img\s+data-fid="\d+"\s+src="([^"]+)"[\s\S]*?<div class="rep-photo-label">([\s\S]*?)<\/div>/g)]
+        .map(x => x[1].length + ':' + x[1].slice(-64) + '|' + x[2].replace(/\s+/g, ' ').trim()).sort().join('\n');
+      const pa = pares(novo.slice(fa[0], fa[2])), pv = pares(velho.slice(fv[0], fv[2]));
+      if (pa && pa === pv) novo = novo.slice(0, fa[0] + fa[1]) + velho.slice(fv[0] + fv[1], fv[2]) + novo.slice(fa[2]);
+    }
+    // nota do rodapé e título
+    const nota = /<br><span[^>]*>Relatórios dos turnos juntos[^<]*<\/span>/.exec(velho);
+    const ir = novo.indexOf('<div class="rep-footer">');
+    if (nota && ir >= 0 && novo.indexOf('Relatórios dos turnos juntos') < 0) { const fr = novo.indexOf('</div>', ir); if (fr > ir) novo = novo.slice(0, fr) + nota[0] + novo.slice(fr); }
+    if (!/\(turnos juntos\)<\/title>/.test(novo)) novo = novo.replace(/<\/title>/, ' (turnos juntos)</title>');
+    novo = novo.replace('Itens verificados <strong>neste turno</strong>', 'Itens verificados <strong>no último turno</strong>');
+  } catch (e) { console.warn('reporTurnosJuntos', e); }
+  return novo;
 }
 
 // Escape para JSON dentro de <script type="application/json"> (evitar quebrar o HTML)
@@ -4742,6 +4981,7 @@ function verificarRelatorio(d) {
   const sg = (d && d.signatures) || {};
   if (!sg.embaresa) r.push({ n: 'erro', t: 'Falta a assinatura do Operador Embaresa 1' });
   if (fd.operadorEmbaresa2 && !sg.embaresa2) r.push({ n: 'aviso', t: 'Falta a assinatura do Operador Embaresa 2' });
+  [3, 4].forEach(n => { if (fd['operadorEmbaresa' + n] && !sg['embaresa' + n]) r.push({ n: 'aviso', t: 'Falta a assinatura do Operador Embaresa ' + n }); });
   if (!sg.cliente) {
     if (fd.recusaCliente) {
       if (!String(fd.motivoRecusaCliente || '').trim()) r.push({ n: 'erro', t: 'O cliente não assinou e não há motivo escrito' });
@@ -5171,7 +5411,7 @@ Nº Série: ${d.numSerie}
 Plano: ${d.planoNum} — ${d.planoNome}
 Data: ${d.dataFormatada}
 Operador 1: ${d.operadorEmbaresa}
-Operador 2: ${d.operadorEmbaresa2}${corpoE2}
+Operador 2: ${d.operadorEmbaresa2}${d.operadorEmbaresa3 ? '\nOperador 3: ' + d.operadorEmbaresa3 : ''}${d.operadorEmbaresa4 ? '\nOperador 4: ' + d.operadorEmbaresa4 : ''}${corpoE2}
 
 (Para reencaminhar à Aernnova após validação.)
 
@@ -5224,7 +5464,7 @@ Encomenda: ${d.numEncomenda}
 Nº Série: ${d.numSerie}
 Plano: ${d.planoNum} — ${d.planoNome}
 Data: ${d.dataFormatada}
-Operadores Embaresa: ${d.operadorEmbaresa} e ${d.operadorEmbaresa2}
+Operadores Embaresa: ${equipaEmbaresa(d).join(', ').replace(/, ([^,]*)$/, ' e $1')}
 Colaborador Aernnova: ${d.operadorCliente}
 
 Cumprimentos,
@@ -5257,7 +5497,7 @@ Encomenda: ${d.numEncomenda}
 Nº Série: ${d.numSerie}
 Plano: ${d.planoNum} — ${d.planoNome}
 Data: ${d.dataFormatada}
-Operadores Embaresa: ${d.operadorEmbaresa} e ${d.operadorEmbaresa2}
+Operadores Embaresa: ${equipaEmbaresa(d).join(', ').replace(/, ([^,]*)$/, ' e $1')}
 Colaborador Aernnova: ${d.operadorCliente}
 
 Cumprimentos,
@@ -5858,6 +6098,8 @@ function recolherEstadoCompleto() {
       observacoes: v('observacoes'),
       operadorEmbaresa: v('operadorEmbaresa'),
       operadorEmbaresa2: v('operadorEmbaresa2'),
+      operadorEmbaresa3: v('operadorEmbaresa3'),
+      operadorEmbaresa4: v('operadorEmbaresa4'),
       operadorCliente: v('operadorCliente'),
       emailCliente: CONFIG.emailDestino,
       emailCC: v('emailCC'),
@@ -6100,8 +6342,8 @@ function mostrarModalTrabalhoPendente(rascunhos) {
         </div>
         <div style="font-size:0.82rem;color:#666;margin-bottom:10px;">
           📍 Passo ${passo} • 📷 ${numFotos} foto${numFotos !== 1 ? 's' : ''} • 🕒 ${escapeHtml(dataStr)}
-          ${[f.operadorEmbaresa, f.operadorEmbaresa2].filter(Boolean).length
-            ? `<br>👤 ${escapeHtml([f.operadorEmbaresa, f.operadorEmbaresa2].filter(Boolean).join(' / '))}`
+          ${[f.operadorEmbaresa, f.operadorEmbaresa2, f.operadorEmbaresa3, f.operadorEmbaresa4].filter(Boolean).length
+            ? `<br>👤 ${escapeHtml([f.operadorEmbaresa, f.operadorEmbaresa2, f.operadorEmbaresa3, f.operadorEmbaresa4].filter(Boolean).join(' / '))}`
             : ''}
         </div>
         <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
@@ -6185,6 +6427,8 @@ function abrirRelatorioExistente() {
           return;
         }
         carregarDadosRelatorio(dados);
+        // 20-11-2026: relatório de turnos juntos — guardar o original para repor o que só ele tem
+        state._htmlJunto = /\[TURNOS JUNTOS\]|RELATÓRIO COMPLETO/.test(text) ? { nome: file.name, html: text } : null;
         // Limpar rascunho IDB para evitar conflito na próxima abertura
         if (typeof apagarRascunhoIDB === 'function') apagarRascunhoIDB();
         // Mostrar indicador de modo edição APENAS em modo admin
@@ -6260,7 +6504,7 @@ function carregarDadosRelatorio(dados) {
     if (typeof onVideosToggle === 'function') onVideosToggle();
   }
 
-  // Restaurar fotos
+  // Restaurar fotos (10-12: os quadros dos operadores 3/4 aparecem depois de as assinaturas voltarem — ver fim)
   state.fotos = dados.fotos || [];
   if (state.fotos.length > 0) {
     nextPhotoId = Math.max(...state.fotos.map(f => f.id)) + 1;
@@ -6274,6 +6518,7 @@ function carregarDadosRelatorio(dados) {
 
   // Restaurar assinaturas
   state.signatures = dados.signatures || {};
+  try { atualizarOpsExtra(); } catch (e) {}   // 10-12: mostra os quadros dos operadores 3/4 escolhidos
 
   // Restaurar cronómetro (se existir)
   if (dados.cronometro) state.cronometro = dados.cronometro;
@@ -6490,7 +6735,7 @@ async function novoRelatorio() {
     const numFotos = state.fotos.length;
     const passoActual = state.currentStep || 1;
     const labelPasso = STEP_LABELS[passoActual - 1] || `Passo ${passoActual}`;
-    const numAssinaturas = (state.signatures.embaresa ? 1 : 0) + (state.signatures.embaresa2 ? 1 : 0) + (state.signatures.cliente ? 1 : 0);
+    const numAssinaturas = ['embaresa', 'embaresa2', 'embaresa3', 'embaresa4', 'cliente'].filter(k => state.signatures[k]).length;
 
     // Detectar se está perto do fim (Passo 7 ou 8 — já com muito trabalho feito)
     const quaseTerminado = passoActual >= 7;
@@ -6571,6 +6816,8 @@ async function limparEstadoParaNovo() {
   document.querySelectorAll('.check-options button').forEach(b => b.classList.remove('sel-ok','sel-nok','sel-na'));
   limparAssinatura('sigEmbaresa');
   limparAssinatura('sigEmbaresa2');
+  limparAssinatura('sigEmbaresa3');
+  limparAssinatura('sigEmbaresa4');
   limparAssinatura('sigCliente');
   // Restaurar background do campo encomenda
   const elEnc = document.getElementById('numEncomenda');
@@ -6680,7 +6927,7 @@ async function abrirListaRascunhos() {
     const numFotos = (v.fotos || []).length;
     // v1.6.2 — quem está a trabalhar nesta caixa. Num telemóvel partilhado
     // é isto que permite ao operador reconhecer o seu à primeira vista.
-    const equipa = [f.operadorEmbaresa, f.operadorEmbaresa2].filter(Boolean).join(' / ');
+    const equipa = [f.operadorEmbaresa, f.operadorEmbaresa2, f.operadorEmbaresa3, f.operadorEmbaresa4].filter(Boolean).join(' / ');
     const classe = classificarRascunho(v);
     const etiquetaClasse = classe === 'trabalho'
       ? '<span style="background:#3f51b5;color:white;padding:1px 6px;border-radius:4px;font-size:0.7rem;">TRABALHO</span>'
