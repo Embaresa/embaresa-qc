@@ -1,6 +1,6 @@
 // Embaresa QC — Service Worker
 // Versão: incrementar quando publicar nova versão para forçar update no telemóvel/tablet
-const CACHE_VERSION = 'embaresa-qc-v1-9-5';   // 10-12-2026: Operadores Embaresa 3 e 4 opcionais (assinam e entram no relatório). 26-11-2026: + Semi-Asa Praetor V3 aerea 230391R4/230395R4 (11096x2965/2963x2350); V2 mantem R1. 12-11-2026: plano E1-Embalagem A 250027R0 -> 250027R1 (3750x1340x650). 06-11-2026: câmara que não liga mostra aviso e «Escolher foto». 30-10-2026: destinatário fixo ssantos@embaresa.com (28-10: planos KC390 V2 → R2 e E2 → 230269R3 / 230312R4 / 230324R4 / 230325R3)
+const CACHE_VERSION = 'embaresa-qc-v1-9-6';   // 16-12-2026: fluxo de leitura novo (Configuracoes Leitura WEB, sem PINs). 10-12-2026: Operadores Embaresa 3 e 4 opcionais (assinam e entram no relatório). 26-11-2026: + Semi-Asa Praetor V3 aerea 230391R4/230395R4 (11096x2965/2963x2350); V2 mantem R1. 12-11-2026: plano E1-Embalagem A 250027R0 -> 250027R1 (3750x1340x650). 06-11-2026: câmara que não liga mostra aviso e «Escolher foto». 30-10-2026: destinatário fixo ssantos@embaresa.com (28-10: planos KC390 V2 → R2 e E2 → 230269R3 / 230312R4 / 230324R4 / 230325R3)
 const ASSETS = [
   './',
   './index.html',
